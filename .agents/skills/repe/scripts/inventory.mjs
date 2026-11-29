@@ -171,8 +171,63 @@ async function licenses(root, files) {
   return result;
 }
 
+async function readText(path) {
+  try {
+    return await readFile(path, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+// Origin and commit of a clone, read from .git as plain files: running git
+// inside an untrusted repository would apply that repository's configuration.
+async function gitIdentity(root) {
+  const dot = join(root, ".git");
+  let info;
+  try {
+    info = await lstat(dot);
+  } catch {
+    return { present: false };
+  }
+  if (!info.isDirectory())
+    return {
+      present: true,
+      note: ".git is not a directory (worktree or link); not followed",
+    };
+  const config = (await readText(join(dot, "config"))) ?? "";
+  const origin = /\[remote "origin"\][^[]*?\burl\s*=\s*(\S+)/.exec(config);
+  const head = ((await readText(join(dot, "HEAD"))) ?? "").trim();
+  const ref = /^ref: (refs\/\S+)$/.exec(head)?.[1] ?? null;
+  let commit = ref ? null : head || null;
+  if (ref) {
+    commit = ((await readText(join(dot, ref))) ?? "").trim() || null;
+    if (!commit) {
+      const packed = (await readText(join(dot, "packed-refs"))) ?? "";
+      commit =
+        packed
+          .split("\n")
+          .find((line) => line.endsWith(` ${ref}`))
+          ?.split(" ")[0] ?? null;
+    }
+  }
+  return {
+    present: true,
+    origin: origin?.[1] ?? null,
+    branch: ref?.replace(/^refs\/heads\//, "") ?? null,
+    commit,
+    shallow: (await readText(join(dot, "shallow"))) !== null,
+  };
+}
+
 function markdown(report) {
   const out = [`# Inventory of ${report.root}`, ""];
+  const git = report.git;
+  out.push(
+    git.present
+      ? `Git: origin ${git.origin ?? "unknown"}, branch ${git.branch ?? "detached"}, commit ${git.commit ?? "unknown"}${git.shallow ? ", shallow" : ""}${git.note ? ` (${git.note})` : ""}`
+      : "Git: no .git directory",
+    "",
+  );
   out.push(
     `Files: ${report.files} (${report.bytes} bytes), symbolic links: ${report.links.length} (not followed); .git and node_modules skipped`,
     "",
@@ -233,6 +288,7 @@ if (!root || (flag !== undefined && flag !== "--json")) {
 const { files, links } = await walk(root);
 const report = {
   root,
+  git: await gitIdentity(root),
   files: files.length,
   links,
   bytes: files.reduce((sum, file) => sum + file.size, 0),
