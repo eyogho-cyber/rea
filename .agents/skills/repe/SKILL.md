@@ -40,6 +40,34 @@ Record each item with a file path from the candidate:
 | Hard-coded assumptions: currency, locale, country, regulation              | formatting helpers, examples, defaults                                                      |
 | License and size                                                           | `LICENSE`, `NOTICE`, `git ls-files \| wc -l`                                                |
 
+### Skill packs and hooks: index first, then read selectively
+
+A plugin can ship dozens of skills and register hooks on many agent events.
+Reading every skill in full wastes context; judging from a few leaves axis B
+unsupported. Work from an index:
+
+1. List every skill with its location, name and description in one pass, from
+   outside the clone:
+
+   ```bash
+   find <clone> -name SKILL.md -not -path '*/node_modules/*' -print0 |
+     xargs -0 -I{} sh -c 'printf "%s\t" "{}"; sed -n "2,3p" "{}" | tr "\n" " "; echo'
+   ```
+
+2. Group copies of the same skill shipped for several hosts (for example
+   `plugin/skills/x`, `cursor/skills/x`, `openclaw/skills/x`) and count each
+   group once; note when the copies differ.
+3. Read in full only the skills whose description overlaps an REA skill or
+   tool, or touches the user's interests. Name the others and the reason they
+   were skipped.
+4. List each hook event the plugin registers (`hooks.json`, plugin manifests)
+   and what it runs. A `SessionStart` or `UserPromptSubmit` hook that prints
+   context costs tokens in every session; `PostToolUse` hooks see every tool
+   result, which matters for local-only analysis.
+
+Report the counts (skills found, groups, read in full, skipped) in the
+analysis scope, so the reader can see how much of axis B rests on source.
+
 ## 3. Evaluate against three axes
 
 Evaluate every axis. Write "no contribution" for an axis when that is the
@@ -132,5 +160,7 @@ Write the report in the user's language, in this order:
 - Inventing figures for the user's business or market; ask for real inputs.
 - Proposing integration of an execution or mutation capability without
   flagging the required maintainer scope decision.
+- Concluding "duplicates" or "nothing to take" for a skill pack after reading
+  only a sample, without the index and the list of skipped skills.
 - Reporting the candidate's own benchmarks as gains.
 - Treating "it is also an MCP server" as architectural fit.

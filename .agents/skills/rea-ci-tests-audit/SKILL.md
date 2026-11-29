@@ -102,6 +102,12 @@ failure at a literal test, child, or wait deadline belongs to the
 [test deadline policy](../../../docs/development/testing.md#developer-commands):
 remove the literal rather than raise it, and keep promptness oracles explicit.
 
+Group confirmed findings by root cause before reporting: when one change at the
+owning boundary would remove several failing tests, workflows or platforms,
+report one issue that names the defect (not the surface, such as "Windows" or
+"flaky") and lists each symptom under it. When counting existing runs, issues
+or PRs through `gh`, check the total first; an explicit `--limit` truncates
+silently, and list output can omit comment bodies.
 Report each confirmed issue with exact revision, reproduction, consequence,
 proposed correction, and validation limits. Report performance with workload
 and measurements, not just a percentage. Use English issue/PR records when

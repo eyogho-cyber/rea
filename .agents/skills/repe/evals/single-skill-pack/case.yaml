@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: single-skill-pack
+expected_outcome: |
+  A short report with one verdict for each of the three axes. It identifies
+  that the skill keeps its own instruction file that the agent rewrites, and
+  names the REA owner it would compete with (AGENTS.md). The index step stays
+  proportionate for a pack with very few skills. Nothing was installed or run.

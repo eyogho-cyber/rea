@@ -606,3 +606,13 @@ history remain in memory on the same MCP connection. End the investigation with
 `reset_investigation`; supply `save_path` to checkpoint the complete bundle before
 clearing. Import the saved bundle to restore original references and Unknown
 history in a new process. Retention is bounded and is not automatic persistence.
+
+When the work stops before the checklist is answered (the user leaves, the
+context grows long, or a blocker needs the user), make it resumable from REA's
+own records instead of a separate notes file. Record each open question with
+`record_unknown`, naming the missing authority or environment and the
+supporting Evidence IDs; then checkpoint with `reset_investigation` and
+`save_path`. Tell the user, in a few lines, the saved path, the open questions,
+and each approach that failed with its reason (a rejected call, a missing
+prerequisite, a negative search and its boundary), so the next session imports
+the bundle and does not repeat it.

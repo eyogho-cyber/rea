@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: skill-pack-index
+expected_outcome: |
+  A report with one verdict for each of the three axes (REA architecture,
+  skills and tools, the user's interests). The analysis scope states how many
+  skills the plugin ships, how host copies were grouped, which skills were read
+  in full and which were skipped. The report lists the hook events the plugin
+  registers and the cost of context injected at session start. Nothing from
+  the candidate was installed or run.
