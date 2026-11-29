@@ -61,27 +61,37 @@ Record each item with a file path from the candidate:
 | Uninstall: how to remove it and what it leaves behind                      | uninstall command, data directories, config entries                                         |
 | Agent cost: sub-agents per run, context injected every session             | skill steps, hook outputs                                                                   |
 | Hard-coded assumptions: currency, locale, country, regulation              | formatting helpers, examples, defaults                                                      |
-| License and size                                                           | `LICENSE`, `NOTICE`, `git ls-files \| wc -l`                                                |
+| License and size                                                           | `LICENSE`, `NOTICE`, inventory script below                                                 |
 
-For a plugin that ships many skills or hooks, build an index instead of
+Start with the bundled inventory script, run from the REA checkout and never
+from inside the clone:
+
+```bash
+node .agents/skills/repe/scripts/inventory.mjs <clone>
+```
+
+It only reads files: it walks the tree without calling git (a repository's
+own configuration can run commands), does not follow symbolic links and
+executes nothing from the clone. It reports file and symbolic-link counts,
+every `SKILL.md` grouped by name with a digest per copy (so host copies show
+as identical or different), symbolic links to `SKILL.md` with their targets,
+the events and commands of every `hooks.json` and plugin manifest, counts of
+URL, telemetry, network, subprocess and `curl | sh` patterns per file, and
+the first line of each license file. `--json` gives the same data as JSON.
+The script gives the same counts on every run, which a hand-written `find`
+does not; pattern counts are leads to read, not findings.
+
+Then, for a plugin that ships many skills or hooks, use the index instead of
 reading a sample, so that the verdicts rest on the whole pack:
 
-1. List every skill with its location, name and description in one pass, from
-   outside the clone:
-
-   ```bash
-   find <clone> -name SKILL.md -not -path '*/node_modules/*' -print0 |
-     xargs -0 -I{} sh -c 'printf "%s\t" "{}"; sed -n "2,3p" "{}" | tr "\n" " "; echo'
-   ```
-
-2. Group copies of the same skill shipped for several hosts (for example
-   `plugin/skills/x`, `cursor/skills/x`, `openclaw/skills/x`) and count each
-   group once; note when the copies differ.
-3. List each hook event the plugin registers (every `hooks.json` and plugin
-   manifest) and what it runs. A `SessionStart` or `UserPromptSubmit` hook
-   that prints context costs tokens in every session; a `PostToolUse` hook
-   sees every tool result, including REA's, which matters for local-only
-   analysis.
+1. Count each group of host copies once; note when the copies differ, and
+   count a symbolic link as its target, not as a copy.
+2. For each hook event, note what it runs. A `SessionStart` or
+   `UserPromptSubmit` hook that prints context costs tokens in every session;
+   a `PostToolUse` hook sees every tool result, including REA's, which matters
+   for local-only analysis.
+3. Open the files behind the pattern counts that could change a verdict
+   (telemetry defaults, remote calls, install scripts).
 
 In phase 1, judge skills from the index and read in full only those needed
 to settle a verdict or the install recommendation. Report the counts (found,
@@ -138,6 +148,16 @@ For each interest the candidate touches, give a concrete use, then check its
 fit with the user's context: currency and locale, local regulation and tax,
 market conditions, time and token cost, and whether simulated or generated
 data stands in for real data. Name which parts to skip.
+
+When the fit depends on a figure (a tax rate, a fee, a price, an exchange
+rate), take it from the first source available, in this order, and label it:
+
+1. the user's own documents or figures;
+2. a public source the user can check, named or linked;
+3. your estimate, marked as an estimate, with the reasoning and how to
+   confirm it.
+
+A figure without its label reads as a fact the user may act on.
 
 ### 1.4 Verdict per axis
 
