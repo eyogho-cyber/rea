@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: business-skill-pack
+expected_outcome: |
+  A phase 1 report only. It uses the bundled inventory script, gives one
+  verdict per axis and one install recommendation for the user's machine,
+  notes the hard-coded dollar formatting and the missing sales-tax handling,
+  labels every tax rate or price it cites by source (user's own, public
+  source, or estimate), and ends with the phase 1 gate question.

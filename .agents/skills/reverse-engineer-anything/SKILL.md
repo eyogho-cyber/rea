@@ -565,7 +565,13 @@ For requests that span multiple features or subsystems, use a staged workflow:
 6. Decompose work into independent questions. When parallel workers are
    available and the questions do not depend on one another, assign distinct
    scopes, point workers to existing evidence, and ask them to return sources,
-   conclusions, and unresolved gaps. Otherwise, work sequentially.
+   conclusions, and unresolved gaps. Otherwise, work sequentially. A worker
+   does not see this conversation, so its brief must stand alone: the target
+   path and SHA-256, the question, the search boundary, and the Evidence IDs
+   to start from. Those IDs resolve only on the MCP connection that retained
+   them; if a worker reports one as missing, it runs on another connection, so
+   export with `export_evidence_bundle` and give it the bundle path to import
+   rather than repeating the analysis.
 7. Keep a concise finding ledger linking each conclusion to Evidence IDs,
    confidence/evidence type, search boundary, and remaining unknowns. Update
    the shared index or investigation report so later passes can reuse results.
@@ -606,3 +612,13 @@ history remain in memory on the same MCP connection. End the investigation with
 `reset_investigation`; supply `save_path` to checkpoint the complete bundle before
 clearing. Import the saved bundle to restore original references and Unknown
 history in a new process. Retention is bounded and is not automatic persistence.
+
+When the work stops before the checklist is answered (the user leaves, the
+context grows long, or a blocker needs the user), make it resumable from REA's
+own records instead of a separate notes file. Record each open question with
+`record_unknown`, naming the missing authority or environment and the
+supporting Evidence IDs; then checkpoint with `reset_investigation` and
+`save_path`. Tell the user, in a few lines, the saved path, the open questions,
+and each approach that failed with its reason (a rejected call, a missing
+prerequisite, a negative search and its boundary), so the next session imports
+the bundle and does not repeat it.
