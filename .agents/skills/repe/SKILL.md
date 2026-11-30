@@ -24,7 +24,9 @@ a later message; approval of one phase does not cover the next. The user may
 also stop after phase 1 (to install, or not) or choose a subset of phase 2's
 proposals for phase 3. When the user's request names a phase ("phase 2 sur
 claude-mem"), start there, reusing earlier reports from the conversation;
-redo phase 1 only if it is missing or the candidate's commit changed.
+redo phase 1 if it is missing, the candidate's commit changed, the earlier
+report does not follow the current format, the user's interests changed since,
+or it is no longer in the conversation's context.
 
 Phase 1 carries the install decision, so it must be complete on its own: the
 user decides from it whether to install the candidate directly, which costs
@@ -273,6 +275,9 @@ the trials run or skipped, and remaining limits.
 - Judging from the README: defaults such as telemetry, auto-install or
   "always active" only show in source.
 - Stating that REA lacks something without searching its contracts first.
+- Writing that the candidate requires X (a remote model, an account, a cloud
+  service) without searching its docs and configuration for an alternative:
+  a missing mention is not proof that none exists.
 - Skipping axis B or C because axis A is a rejection.
 - Concluding "duplicates" or "nothing to take" for a skill pack from a sample,
   without the index and the counts.

@@ -14,6 +14,10 @@ import { basename, join, relative } from "node:path";
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const MAX_HITS_PER_PATTERN = 20;
+// Lockfiles and hashed or minified bundles carry thousands of URLs that say
+// nothing about the candidate; count them apart so they do not fill the top list.
+const GENERATED =
+  /(^|[\\/])(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|uv\.lock|poetry\.lock|Cargo\.lock|go\.sum|Gemfile\.lock|composer\.lock)$|\.min\.(js|css)$|[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css)$/;
 const PATTERNS = {
   url: /https?:\/\/[^\s"'`)<>]+/g,
   telemetry: /posthog|sentry|telemetry|analytics|scarf/gi,
@@ -128,7 +132,10 @@ async function hooks(root, files) {
 
 async function patternHits(root, files) {
   const hits = Object.fromEntries(
-    Object.keys(PATTERNS).map((key) => [key, { total: 0, files: new Map() }]),
+    Object.keys(PATTERNS).map((key) => [
+      key,
+      { total: 0, files: new Map(), generated: { total: 0, files: 0 } },
+    ]),
   );
   for (const file of files.filter((f) => f.size <= MAX_TEXT_BYTES)) {
     const text = await readFile(file.path, "utf8");
@@ -136,16 +143,23 @@ async function patternHits(root, files) {
     for (const [key, pattern] of Object.entries(PATTERNS)) {
       const count = text.match(pattern)?.length ?? 0;
       if (count === 0) continue;
+      const path = relative(root, file.path);
       hits[key].total += count;
-      hits[key].files.set(relative(root, file.path), count);
+      if (GENERATED.test(path)) {
+        hits[key].generated.total += count;
+        hits[key].generated.files += 1;
+      } else {
+        hits[key].files.set(path, count);
+      }
     }
   }
   return Object.fromEntries(
-    Object.entries(hits).map(([key, { total, files: byFile }]) => [
+    Object.entries(hits).map(([key, { total, files: byFile, generated }]) => [
       key,
       {
         total,
-        files: byFile.size,
+        files: byFile.size + generated.files,
+        generated,
         top: [...byFile.entries()]
           .sort((a, b) => b[1] - a[1])
           .slice(0, MAX_HITS_PER_PATTERN),
@@ -271,7 +285,10 @@ function markdown(report) {
   }
   out.push("", "## Pattern hits (counts; leads to read, not findings)", "");
   for (const [key, hit] of Object.entries(report.patterns)) {
-    out.push(`- ${key}: ${hit.total} in ${hit.files} file(s)`);
+    const apart = hit.generated.files
+      ? `, of which ${hit.generated.total} in ${hit.generated.files} lockfile/bundle file(s) left out of the list`
+      : "";
+    out.push(`- ${key}: ${hit.total} in ${hit.files} file(s)${apart}`);
     for (const [path, count] of hit.top) out.push(`  - ${path}: ${count}`);
   }
   out.push("", "## License files", "");
