@@ -14,8 +14,12 @@ import { basename, join, relative } from "node:path";
 const SKIP_DIRS = new Set([".git", "node_modules"]);
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const MAX_HITS_PER_PATTERN = 20;
-// Lockfiles and hashed or minified bundles carry thousands of URLs that say
-// nothing about the candidate; count them apart so they do not fill the top list.
+// Lockfiles, hashed or minified bundles and data files (CSV, JSON lines, large
+// JSON) carry thousands of URLs that say nothing about the candidate; count them
+// apart so they do not fill the top list. Small JSON stays in: hooks, manifests
+// and configs are what the reader needs to see.
+const DATA_FILE = /\.(csv|tsv|jsonl|ndjson)$/i;
+const LARGE_JSON_BYTES = 200 * 1024;
 const GENERATED =
   /(^|[\\/])(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|uv\.lock|poetry\.lock|Cargo\.lock|go\.sum|Gemfile\.lock|composer\.lock)$|\.min\.(js|css)$|[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css)$/;
 const PATTERNS = {
@@ -145,7 +149,11 @@ async function patternHits(root, files) {
       if (count === 0) continue;
       const path = relative(root, file.path);
       hits[key].total += count;
-      if (GENERATED.test(path)) {
+      if (
+        GENERATED.test(path) ||
+        DATA_FILE.test(path) ||
+        (/\.json$/i.test(path) && file.size > LARGE_JSON_BYTES)
+      ) {
         hits[key].generated.total += count;
         hits[key].generated.files += 1;
       } else {
@@ -286,7 +294,7 @@ function markdown(report) {
   out.push("", "## Pattern hits (counts; leads to read, not findings)", "");
   for (const [key, hit] of Object.entries(report.patterns)) {
     const apart = hit.generated.files
-      ? `, of which ${hit.generated.total} in ${hit.generated.files} lockfile/bundle file(s) left out of the list`
+      ? `, of which ${hit.generated.total} in ${hit.generated.files} lockfile/bundle/data file(s) left out of the list`
       : "";
     out.push(`- ${key}: ${hit.total} in ${hit.files} file(s)${apart}`);
     for (const [path, count] of hit.top) out.push(`  - ${path}: ${count}`);
