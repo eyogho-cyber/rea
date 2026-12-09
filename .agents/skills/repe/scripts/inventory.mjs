@@ -8,7 +8,7 @@
 // run commands), does not follow symbolic links, never imports or executes a
 // file from the clone, and skips large files when searching text.
 import { createHash } from "node:crypto";
-import { lstat, readFile, readdir, readlink } from "node:fs/promises";
+import { lstat, readFile, readdir, readlink, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 
 const SKIP_DIRS = new Set([".git", "node_modules"]);
@@ -308,6 +308,11 @@ function markdown(report) {
 const [root, flag] = process.argv.slice(2);
 if (!root || (flag !== undefined && flag !== "--json")) {
   console.error("usage: inventory.mjs <clone> [--json]");
+  process.exit(2);
+}
+const rootStat = await stat(root).catch(() => undefined);
+if (!rootStat?.isDirectory()) {
+  console.error(`inventory.mjs: not a directory: ${root}`);
   process.exit(2);
 }
 const { files, links } = await walk(root);

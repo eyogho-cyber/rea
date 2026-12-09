@@ -154,7 +154,10 @@ this axis. Do not copy personal details into repository files.
 Address the user with the grammatical gender they stated. When it is not
 stated, write so that no gender is assumed: in French, prefer forms such as
 « vous pouvez fixer ce point » over « vous êtes la mieux placée », and name
-the role rather than a gendered title. A name does not establish a gender.
+the role rather than a gendered title. Past participles and adjectives after
+« vous êtes » carry gender too: write « si vos clients paient en espèces »,
+not « si vous êtes payé ». Reread the report for these forms before sending
+it. A name does not establish a gender.
 
 For each interest the candidate touches, give a concrete use, then check its
 fit with the user's context: currency and locale, local regulation and tax,
